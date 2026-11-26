@@ -14,6 +14,8 @@ BLACK_START = 5.35       # 画面が落ちる
 L01_START = 0.15
 L02_START = 5.6
 TAIL = 0.45              # 最後のセリフの後に残す尺（ループのつなぎ）
+# シリーズ共通ルール: 尺は「1分を少し超える」。外れたら書き出しを止める
+MIN_TOTAL, MAX_TOTAL = 61.0, 66.0
 LEAD_CAP = {"train": "10秒後", "register": "3分後", "meet": "1時間後",
             "login": "1日後", "map": "1週間後", "sky": "1ヶ月後"}
 
@@ -77,6 +79,9 @@ def build():
     for a, b in zip(scenes, scenes[1:]):
         a["end"] = b["start"]
     scenes[-1]["end"] = total
+    if not (MIN_TOTAL <= total <= MAX_TOTAL) and not os.environ.get("ALLOW_ANY_LENGTH"):
+        raise SystemExit(f"尺が {total:.2f} 秒です。{MIN_TOTAL}〜{MAX_TOTAL} 秒に収めてください"
+                         "（台本の行・間を調整。確認だけなら ALLOW_ANY_LENGTH=1）")
     return dict(items=items, scenes=scenes, caps=flat, total=total,
                 nframes=int(round(total * FPS)))
 

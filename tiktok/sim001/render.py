@@ -43,6 +43,7 @@ FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
 @lru_cache(None)
 def F(size, kind="black"):
+    size = max(1, int(size))
     if kind == "mono":
         return ImageFont.truetype(FONT_MONO, size)
     return ImageFont.truetype(FONT_BLACK if kind == "black" else FONT_BOLD, size, index=0)
@@ -486,14 +487,21 @@ def sc_train(img, p, g, lt, fi, s):
     d.rounded_rectangle([40, 430, PW - 40, 560], radius=20, fill=(24, 84, 104, 255))
     d.rectangle([40, 555, PW - 40, 600], fill=(18, 64, 80, 255))
     up = ease_back((lt - cs[2]) / 0.18) if lt >= cs[2] else 0.0
-    awk = lt >= cs[3]
+    view = lt >= cs[4]           # 窓の外を見上げる
+    awk = cs[3] <= lt < cs[4]
     look = 0.0
+    if view:
+        pulse = 0.6 + 0.4 * math.sin((lt - cs[4]) * 5)
+        dgw = ImageDraw.Draw(g)
+        for x0 in (50, 330, 610):
+            dgw.rounded_rectangle([x0, 90, x0 + 240, 270], radius=18, outline=CY + (int(255 * pulse),), width=8)
     if awk:
         ph_ = (lt - cs[3]) * 2.2
         look = 1.0 if (int(ph_) % 2 == 0) else -1.0
     for i in range(6):
         x = 115 + i * 134
-        hx, hy, hr = person(d, x, 560, 260, PCOL[i] + (255,), head_up=up, look=look)
+        tb = ease_out((lt - cs[4] - i * 0.06) / 0.3) * 0.9 if view else 0.0
+        hx, hy, hr = person(d, x, 560, 260, PCOL[i] + (255,), head_up=up, look=look, tilt_back=tb)
         if up < 0.5:  # うつむいて手元を見る（スマホはもう無い）
             d.ellipse([x + 14, 470, x + 40, 496], fill=PCOL[i] + (255,))
         if lt >= cs[2] and lt < cs[2] + 0.6:
@@ -838,19 +846,19 @@ def sc_vote(img, p, g, lt, fi, s):
         k = ease_back((lt - t0) / 0.3)
         y0 = 90 + (1 - k) * 300
         x1 = x0 + PW / 2 - 50
-        d.rounded_rectangle([x0, y0, x1, y0 + 600], radius=26, fill=(16, 28, 46, 255), outline=col + (255,), width=6)
-        dg.rounded_rectangle([x0, y0, x1, y0 + 600], radius=26, outline=col + (200,), width=6)
+        d.rounded_rectangle([x0, y0, x1, y0 + 520], radius=26, fill=(16, 28, 46, 255), outline=col + (255,), width=6)
+        dg.rounded_rectangle([x0, y0, x1, y0 + 520], radius=26, outline=col + (200,), width=6)
         mx = (x0 + x1) / 2
         d.ellipse([mx - 60, y0 + 30, mx + 60, y0 + 150], fill=col + (255,))
         d.text((mx, y0 + 88), letter, font=F(90, "mono"), fill=INK + (255,), anchor="mm")
-        cy = y0 + 300
+        cy = y0 + 270
         if letter == "A":
             bob = math.sin(lt * 3) * 18
             d.ellipse([mx - 90, cy - 90 + bob, mx + 90, cy + 90 + bob], fill=(70, 120, 200, 255))
             d.arc([mx - 150, cy - 40 + bob, mx + 150, cy + 40 + bob], 200, 340, fill=WHT + (255,), width=6)
             d.text((mx, cy + bob), "1/2", font=F(66, "mono"), fill=WHT + (255,), anchor="mm")
-            draw_text(d, (mx, y0 + 470), "重力が", F(46), WHT + (255,), anchor="mm")
-            draw_text(d, (mx, y0 + 530), "半分", F(58), col + (255,), anchor="mm")
+            draw_text(d, (mx, y0 + 420), "重力が", F(46), WHT + (255,), anchor="mm")
+            draw_text(d, (mx, y0 + 475), "半分", F(58), col + (255,), anchor="mm")
         else:
             rot = lt * 0.8
             for i in range(12):
@@ -859,8 +867,15 @@ def sc_vote(img, p, g, lt, fi, s):
                         cy + math.sin(a) * 130], fill=YEL + (255,), width=10)
             d.ellipse([mx - 80, cy - 80, mx + 80, cy + 80], fill=(255, 190, 60, 255))
             d.text((mx, cy), "24h", font=F(56, "mono"), fill=INK + (255,), anchor="mm")
-            draw_text(d, (mx, y0 + 470), "24時間", F(46), WHT + (255,), anchor="mm")
-            draw_text(d, (mx, y0 + 530), "夜が来ない", F(52), col + (255,), anchor="mm")
+            draw_text(d, (mx, y0 + 420), "24時間", F(46), WHT + (255,), anchor="mm")
+            draw_text(d, (mx, y0 + 475), "夜が来ない", F(52), col + (255,), anchor="mm")
+    if len(cs) > 5 and lt >= cs[5]:  # 投票を促す帯
+        k = ease_back((lt - cs[5]) / 0.25)
+        pul = 1 + 0.04 * math.sin(lt * 7)
+        bh = 64 * k
+        d.rounded_rectangle([60, PH - 40 - bh, PW - 60, PH - 40 + bh * 0.1], radius=16, fill=RED + (255,))
+        d.text((PW / 2, PH - 40 - bh * 0.45), "▼ コメントで投票 ▼", font=F(max(1, int(44 * k * pul))),
+               fill=WHT + (255,), anchor="mm")
     return 0, 0
 
 
