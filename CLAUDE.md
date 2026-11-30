@@ -26,4 +26,10 @@
 - TikTokのプロフィールにクリックできるリンクを置けるのは、個人アカウントだとフォロワー1,000人から（複数の解説記事より。公式ページでは未確認）。それまでは商品リンクを置かない。
 - 動画への入れ方の基本：本編の最後に「SURVIVAL KIT（生存アイテム）」コーナーを数秒入れ、その回のシミュレーションで役立つ物として紹介する。本編の中に宣伝を混ぜない。
 
-新しい回は `tiktok/sim001/` をコピーして `script.py`（台詞・シーン）と `render.py`（シーン描画）を差し替えると早い。
+### 新しい回の作り方（No.002 から共通エンジン）
+
+- 共通部分は `tiktok/engine/`（尺チェック・VOICEVOX合成・BGM/効果音・HUD・テロップ・SURVIVAL KIT・投票・ループ・隠しメッセージ）。
+- 回ごとに `tiktok/simXXX/episode.py` を1つ書く（台本 `LINES`、時刻表示、シーン描画関数、KIT・VOTE・HIDDEN の設定）。`sim002a` / `sim002b` が見本。
+- `cd tiktok && python3 -m engine.make simXXX --sheet` で静止画一覧を確認 → `python3 -m engine.make simXXX` で mp4 と cover.png を書き出す。
+- 投稿用テキストは `simXXX/POST.md`。科学的な主張は計算や出典で確かめ、根拠の表を POST.md に残す。
+- `sim001` は共通エンジン化する前の版で、単独のスクリプト群のまま。
